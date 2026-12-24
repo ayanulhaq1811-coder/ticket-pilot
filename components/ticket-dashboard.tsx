@@ -64,8 +64,8 @@ export function TicketDashboard() {
   const searchTimerRef = useRef<number | null>(null);
 
   // Mutations + dialogs.
-  const [pendingTicketIds, setPendingTicketIds] = useState<ReadonlySet<number>>(
-    () => new Set<number>(),
+  const [pendingTicketIds, setPendingTicketIds] = useState<ReadonlySet<string>>(
+    () => new Set<string>(),
   );
   const [isNewTicketOpen, setIsNewTicketOpen] = useState(false);
   const [ticketPendingDelete, setTicketPendingDelete] = useState<Ticket | null>(
@@ -313,7 +313,7 @@ export function TicketDashboard() {
   }
 
   async function handleUpdateTicket(
-    id: number,
+    id: string,
     patch: Partial<Pick<Ticket, "status" | "priority">>,
   ) {
     if (pendingTicketIds.has(id)) {

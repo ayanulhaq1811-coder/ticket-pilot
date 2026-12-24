@@ -10,7 +10,7 @@ export type TicketPriority = "Low" | "Medium" | "High" | "Urgent";
 export type TicketStatus = "Open" | "In Progress" | "Resolved";
 
 export interface Ticket {
-  id: number;
+  id: string;
   title: string;
   customer_name: string;
   description: string;

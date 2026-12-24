@@ -8,7 +8,7 @@ import type {
 } from "@/types/ticket";
 
 type TicketInsert = Pick<Ticket, "title" | "customer_name" | "description"> & {
-  id?: number;
+  id?: string;
   category?: TicketCategory;
   priority?: TicketPriority;
   status?: TicketStatus;

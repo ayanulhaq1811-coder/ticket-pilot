@@ -20,9 +20,9 @@ interface TicketListProps {
   error: string | null;
   filtersActive: boolean;
   hasActiveFilterInputs: boolean;
-  pendingTicketIds: ReadonlySet<number>;
+  pendingTicketIds: ReadonlySet<string>;
   onUpdate: (
-    id: number,
+    id: string,
     patch: Partial<Pick<Ticket, "status" | "priority">>,
   ) => void;
   onDeleteRequest: (ticket: Ticket) => void;

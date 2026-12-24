@@ -75,11 +75,9 @@ export function isUpdatableTicketField(
   return (UPDATABLE_TICKET_FIELDS as readonly string[]).includes(value);
 }
 
-export function parseTicketId(rawId: string): number | null {
-  if (!/^\d+$/.test(rawId)) {
-    return null;
-  }
+const TICKET_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-  const id = Number(rawId);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
+export function parseTicketId(rawId: string): string | null {
+  return TICKET_ID_PATTERN.test(rawId) ? rawId : null;
 }

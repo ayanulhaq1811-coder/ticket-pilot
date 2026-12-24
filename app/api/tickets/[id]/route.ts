@@ -21,13 +21,44 @@ function jsonError(message: string, status: number) {
   return Response.json({ error: message }, { status });
 }
 
+export async function GET(_request: Request, context: RouteContext) {
+  try {
+    const { id: rawId } = await context.params;
+    const id = parseTicketId(rawId);
+
+    if (id === null) {
+      return jsonError("Invalid ticket id. It must be a valid UUID.", 400);
+    }
+
+    const { data: ticket, error } = await supabase
+      .from("tickets")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Failed to fetch ticket:", error.message);
+      return jsonError("Failed to fetch ticket.", 500);
+    }
+
+    if (!ticket) {
+      return jsonError("Ticket not found.", 404);
+    }
+
+    return Response.json({ ticket });
+  } catch (error) {
+    console.error("Unexpected error fetching ticket:", error);
+    return jsonError("Failed to fetch ticket.", 500);
+  }
+}
+
 export async function PATCH(request: Request, context: RouteContext) {
   try {
     const { id: rawId } = await context.params;
     const id = parseTicketId(rawId);
 
     if (id === null) {
-      return jsonError("Invalid ticket id. It must be a positive integer.", 400);
+      return jsonError("Invalid ticket id. It must be a valid UUID.", 400);
     }
 
     let body: unknown;
@@ -151,7 +182,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     const id = parseTicketId(rawId);
 
     if (id === null) {
-      return jsonError("Invalid ticket id. It must be a positive integer.", 400);
+      return jsonError("Invalid ticket id. It must be a valid UUID.", 400);
     }
 
     const { data: deletedTicket, error } = await supabase
