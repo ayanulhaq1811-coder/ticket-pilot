@@ -8,7 +8,7 @@ import type {
 } from "@/types/ticket";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const DEFAULT_MODEL = "meta-llama/llama-3.1-8b-instruct:free";
+const DEFAULT_MODEL = "google/gemma-4-31b-it:free";
 const REQUEST_TIMEOUT_MS = 30_000;
 const MAX_MESSAGE_LENGTH = 4_000;
 const MAX_HISTORY_MESSAGES = 20;
@@ -48,6 +48,59 @@ function isTimeoutError(error: unknown): boolean {
 
   const name = (error as { name?: unknown }).name;
   return name === "TimeoutError" || name === "AbortError";
+}
+
+async function readOpenRouterError(response: Response): Promise<string> {
+  const fallback = response.statusText || "Unknown error";
+  let raw: string;
+
+  try {
+    raw = await response.text();
+  } catch {
+    return fallback;
+  }
+
+  if (!raw.trim()) {
+    return fallback;
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+
+    if (isRecord(parsed)) {
+      const error = parsed.error;
+
+      if (isRecord(error)) {
+        const message =
+          typeof error.message === "string" ? error.message.trim() : "";
+        const code =
+          typeof error.code === "string" || typeof error.code === "number"
+            ? String(error.code)
+            : "";
+
+        if (message) {
+          return truncate(
+            code && !message.includes(code)
+              ? `${message} (code ${code})`
+              : message,
+            500,
+          );
+        }
+      }
+
+      if (typeof error === "string" && error.trim()) {
+        return truncate(error.trim(), 500);
+      }
+
+      if (typeof parsed.message === "string" && parsed.message.trim()) {
+        return truncate(parsed.message.trim(), 500);
+      }
+    }
+  } catch {
+    // Fall back to the raw response body below.
+  }
+
+  return truncate(raw.trim(), 500);
 }
 
 function buildSystemPrompt(tickets: Ticket[]): string {
@@ -271,32 +324,14 @@ export async function POST(request: Request) {
     }
 
     if (!response.ok) {
-      console.error(`OpenRouter returned HTTP ${response.status}.`);
-
-      if (response.status === 429) {
-        return jsonError(
-          "The AI service is rate-limited right now. Please wait a moment and try again.",
-          429,
-        );
-      }
-
-      if (response.status === 401 || response.status === 403) {
-        return jsonError(
-          "The AI service rejected the request. Please check the server's OpenRouter configuration.",
-          502,
-        );
-      }
-
-      if (response.status === 408 || response.status === 504) {
-        return jsonError(
-          "The AI service timed out. Please try again in a moment.",
-          504,
-        );
-      }
+      const errorDetail = await readOpenRouterError(response);
+      console.error(
+        `OpenRouter returned HTTP ${response.status} for model "${model}": ${errorDetail}`,
+      );
 
       return jsonError(
-        "The AI service is unavailable right now. Please try again in a moment.",
-        502,
+        `OpenRouter returned HTTP ${response.status}: ${errorDetail}`,
+        response.status,
       );
     }
 
