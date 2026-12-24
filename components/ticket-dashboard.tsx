@@ -6,6 +6,7 @@ import {
   Plus,
   RefreshCw,
   Ticket as TicketIcon,
+  X,
 } from "lucide-react";
 
 import { AiTriageAssistant } from "@/components/ai-triage-assistant";
@@ -49,6 +50,7 @@ export function TicketDashboard() {
 
   // Server-filtered queue — powers the ticket list.
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [mutationError, setMutationError] = useState<string | null>(null);
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
   const [listRefreshKey, setListRefreshKey] = useState(0);
