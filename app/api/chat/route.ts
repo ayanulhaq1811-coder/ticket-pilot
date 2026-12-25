@@ -8,7 +8,7 @@ import type {
 } from "@/types/ticket";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const DEFAULT_MODEL = "google/gemma-4-31b-it:free";
+const DEFAULT_MODEL = "openrouter/free";
 const REQUEST_TIMEOUT_MS = 30_000;
 const MAX_MESSAGE_LENGTH = 4_000;
 const MAX_HISTORY_MESSAGES = 20;
