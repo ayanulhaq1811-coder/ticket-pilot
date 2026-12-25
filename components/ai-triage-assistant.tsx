@@ -1,10 +1,13 @@
 "use client";
 
 import {
+  createContext,
+  useContext,
   useEffect,
   useId,
   useRef,
   useState,
+  type ComponentProps,
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
@@ -19,6 +22,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import Markdown, { type Components } from "react-markdown";
 
 import { getApiErrorMessage } from "@/lib/ticket-display";
 
@@ -62,6 +66,92 @@ function parseReply(payload: unknown): string | null {
   const trimmed = reply.trim();
   return trimmed ? trimmed : null;
 }
+
+// Lets the shared `code` renderer tell fenced/indented blocks apart from inline
+// code, since react-markdown renders both through the same component.
+const InsideCodeBlock = createContext(false);
+
+const MARKDOWN_HEADING_CLASS =
+  "mt-3 mb-1 text-[13px] font-semibold leading-snug text-slate-900 first:mt-0 last:mb-0";
+
+function MarkdownPre({ children }: ComponentProps<"pre">) {
+  return (
+    <InsideCodeBlock.Provider value={true}>
+      <pre className="my-2 overflow-x-auto rounded-lg bg-slate-900 px-3.5 py-3 font-mono text-xs leading-5 text-slate-100 first:mt-0 last:mb-0">
+        {children}
+      </pre>
+    </InsideCodeBlock.Provider>
+  );
+}
+
+function MarkdownCode({ children, className }: ComponentProps<"code">) {
+  const isCodeBlock = useContext(InsideCodeBlock);
+
+  if (isCodeBlock) {
+    return <code className={className}>{children}</code>;
+  }
+
+  return (
+    <code className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[12px] text-indigo-700">
+      {children}
+    </code>
+  );
+}
+
+const MARKDOWN_COMPONENTS: Components = {
+  p: ({ children }) => <p className="my-1.5 first:mt-0 last:mb-0">{children}</p>,
+  strong: ({ children }) => (
+    <strong className="font-semibold text-slate-900">{children}</strong>
+  ),
+  em: ({ children }) => <em className="italic">{children}</em>,
+  a: ({ children, href }) => (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="font-medium text-indigo-600 underline decoration-indigo-300 underline-offset-2 transition-colors hover:text-indigo-700"
+    >
+      {children}
+    </a>
+  ),
+  ul: ({ children }) => (
+    <ul className="my-1.5 list-disc space-y-1 pl-4 marker:text-slate-400 first:mt-0 last:mb-0">
+      {children}
+    </ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="my-1.5 list-decimal space-y-1 pl-4 marker:text-slate-400 first:mt-0 last:mb-0">
+      {children}
+    </ol>
+  ),
+  li: ({ children }) => <li className="pl-0.5">{children}</li>,
+  blockquote: ({ children }) => (
+    <blockquote className="my-2 border-l-2 border-indigo-200 pl-3 text-slate-600 first:mt-0 last:mb-0">
+      {children}
+    </blockquote>
+  ),
+  h1: ({ children }) => (
+    <h1 className={MARKDOWN_HEADING_CLASS}>{children}</h1>
+  ),
+  h2: ({ children }) => (
+    <h2 className={MARKDOWN_HEADING_CLASS}>{children}</h2>
+  ),
+  h3: ({ children }) => (
+    <h3 className={MARKDOWN_HEADING_CLASS}>{children}</h3>
+  ),
+  h4: ({ children }) => (
+    <h4 className={MARKDOWN_HEADING_CLASS}>{children}</h4>
+  ),
+  h5: ({ children }) => (
+    <h5 className={MARKDOWN_HEADING_CLASS}>{children}</h5>
+  ),
+  h6: ({ children }) => (
+    <h6 className={MARKDOWN_HEADING_CLASS}>{children}</h6>
+  ),
+  hr: () => <hr className="my-3 border-slate-200" />,
+  pre: MarkdownPre,
+  code: MarkdownCode,
+};
 
 interface AssistantPanelProps {
   variant: "docked" | "drawer";
@@ -231,9 +321,11 @@ function AssistantPanel({
                   <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm shadow-indigo-500/20">
                     <Bot className="size-3.5" aria-hidden="true" />
                   </span>
-                  <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-tl-md border border-slate-200 bg-white px-3.5 py-2.5 text-[13px] leading-relaxed text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                  <div className="min-w-0 max-w-[85%] break-words rounded-2xl rounded-tl-md border border-slate-200 bg-white px-3.5 py-2.5 text-[13px] leading-relaxed text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
                     <span className="sr-only">Assistant: </span>
-                    {message.content}
+                    <Markdown components={MARKDOWN_COMPONENTS}>
+                      {message.content}
+                    </Markdown>
                   </div>
                 </li>
               ),
